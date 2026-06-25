@@ -1,0 +1,1252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="JerseyStudio"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="theme-color" content="#0a0a0a"/>
+<link rel="manifest" href="manifest.json"/>
+<link rel="apple-touch-icon" href="icon-192.png"/>
+<title>Jersey Print Studio</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif&display=swap"/>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Geist:wght@300;400;500;600;700&family=Geist+Mono:wght@400;500&family=Instrument+Serif&display=swap');
+
+  :root {
+    --bg: #fafaf7; --bg-2: #f4f4f0; --surface: #ffffff;
+    --ink: #0a0a0a; --ink-2: #1a1a1a;
+    --muted: #737373; --muted-2: #a1a1aa;
+    --line: #e7e7e2; --line-strong: #d4d4d0; --hover: #f0f0eb;
+    --warn: #d97706; --warn-bg: #fef3c7;
+    --danger: #dc2626; --danger-bg: #fee2e2;
+    --ok: #15803d; --ok-bg: #dcfce7;
+    --radius: 10px; --radius-sm: 6px;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+    --shadow: 0 4px 24px -8px rgba(0,0,0,0.08), 0 1px 2px rgba(0,0,0,0.04);
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  html { height: -webkit-fill-available; }
+  body {
+    font-family: 'Geist', sans-serif; background: var(--bg); color: var(--ink);
+    min-height: 100vh; min-height: -webkit-fill-available;
+    -webkit-font-smoothing: antialiased; line-height: 1.5; font-size: 14px;
+    letter-spacing: -0.005em;
+    padding-left: var(--safe-left); padding-right: var(--safe-right);
+    padding-bottom: var(--safe-bottom);
+  }
+
+  .nav {
+    position: sticky; top: 0; z-index: 60;
+    background: rgba(250,250,247,0.85);
+    backdrop-filter: saturate(180%) blur(12px);
+    -webkit-backdrop-filter: saturate(180%) blur(12px);
+    border-bottom: 1px solid var(--line);
+    padding: 14px 24px;
+    padding-top: calc(14px + var(--safe-top));
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; font-weight: 500; }
+  .brand .dot { width: 8px; height: 8px; background: var(--ink); border-radius: 50%; }
+  .brand small { color: var(--muted); font-weight: 400; font-family: 'Geist Mono', monospace; font-size: 11px; margin-left: 4px; }
+
+  .seg { display: inline-flex; background: var(--bg-2); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .seg button { background: transparent; border: 0; padding: 6px 16px; font-family: inherit; font-size: 12.5px; font-weight: 500; color: var(--muted); cursor: pointer; border-radius: 999px; transition: all 0.15s ease; }
+  .seg button.active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+  .seg button:not(.active):hover { color: var(--ink); }
+
+  .nav-meta { font-family: 'Geist Mono', monospace; font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 8px; }
+  .pulse { width: 6px; height: 6px; background: var(--ok); border-radius: 50%; animation: pulse 2s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+  .stage { display: none; animation: fade .25s ease; }
+  .stage.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(2px); } to { opacity: 1; transform: none; } }
+
+  /* CUSTOMER */
+  .cust { max-width: 1280px; margin: 0 auto; padding: 40px 24px 80px; display: grid; grid-template-columns: 1fr 440px; gap: 48px; }
+  @media (max-width: 1024px) { .cust { grid-template-columns: 1fr; gap: 32px; } }
+  .cust-left { display: flex; flex-direction: column; gap: 24px; }
+
+  .preview { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); aspect-ratio: 4 / 5; position: relative; overflow: hidden; display: flex; flex-direction: column; }
+  .preview-tabs { position: absolute; top: 16px; left: 16px; display: flex; gap: 4px; z-index: 2; background: rgba(255,255,255,0.6); backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 999px; padding: 3px; }
+  .preview-tabs button { background: transparent; border: 0; font-family: 'Geist Mono', monospace; font-size: 10.5px; letter-spacing: 0.04em; padding: 5px 12px; color: var(--muted); cursor: pointer; border-radius: 999px; }
+  .preview-tabs button.active { background: var(--ink); color: white; }
+
+  .preview-est { position: absolute; top: 16px; right: 16px; z-index: 2; background: rgba(255,255,255,0.65); backdrop-filter: blur(8px); border: 1px solid var(--line); border-radius: 8px; padding: 7px 11px; font-family: 'Geist Mono', monospace; font-size: 11px; color: var(--ink); display: flex; align-items: center; gap: 6px; }
+  .preview-est .lbl { color: var(--muted); }
+
+  .jersey-stage { flex: 1; display: flex; align-items: center; justify-content: center; padding: 60px 30px 30px; background: radial-gradient(ellipse at center, rgba(0,0,0,0.025), transparent 70%); }
+  .jersey-svg { width: 100%; height: 100%; max-height: 560px; }
+
+  .preview-foot { border-top: 1px solid var(--line); padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; font-family: 'Geist Mono', monospace; font-size: 11.5px; color: var(--muted); background: var(--bg-2); }
+  .preview-foot strong { color: var(--ink); font-weight: 500; }
+
+  .heading { margin-bottom: 8px; }
+  .heading .eyebrow { font-family: 'Geist Mono', monospace; font-size: 11px; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; margin-bottom: 8px; }
+  .heading h1 { font-family: 'Instrument Serif', serif; font-size: 44px; line-height: 1.05; letter-spacing: -0.02em; font-weight: 400; margin-bottom: 10px; }
+  .heading h1 em { font-style: italic; color: var(--muted); }
+  .heading p { color: var(--muted); font-size: 14.5px; max-width: 420px; }
+
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; transition: border-color 0.2s ease; }
+  .card:hover { border-color: var(--line-strong); }
+  .card-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 14px; }
+  .card-head h3 { font-size: 13px; font-weight: 500; display: flex; align-items: center; gap: 10px; }
+  .card-head h3 .num { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; background: var(--bg-2); border: 1px solid var(--line); border-radius: 50%; font-family: 'Geist Mono', monospace; font-size: 10.5px; color: var(--muted); }
+  .card-head .hint { font-family: 'Geist Mono', monospace; font-size: 10.5px; color: var(--muted); }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip { background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-family: inherit; font-size: 12.5px; font-weight: 500; color: var(--ink); cursor: pointer; transition: all 0.15s ease; display: inline-flex; align-items: center; gap: 6px; }
+  .chip:hover { background: var(--hover); border-color: var(--line-strong); }
+  .chip.active { background: var(--ink); color: white; border-color: var(--ink); }
+  .chip.disabled { opacity: 0.4; cursor: not-allowed; pointer-events: none; }
+  .chip .tag { font-family: 'Geist Mono', monospace; font-size: 9.5px; padding: 1px 5px; border-radius: 4px; background: var(--bg-2); color: var(--muted); }
+  .chip.active .tag { background: rgba(255,255,255,0.15); color: rgba(255,255,255,0.7); }
+
+  .inputs { display: grid; grid-template-columns: 2fr 1fr; gap: 8px; }
+  .inputs.solo { grid-template-columns: 1fr; }
+  input[type="text"], input[type="number"], select { width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 10px 12px; font-family: inherit; font-size: 13px; color: var(--ink); transition: all 0.15s ease; -webkit-appearance: none; appearance: none; }
+  input[type="text"], input[type="number"] { font-family: 'Geist Mono', monospace; text-transform: uppercase; letter-spacing: 0.04em; }
+  input:focus, select:focus { outline: none; border-color: var(--ink); box-shadow: 0 0 0 3px rgba(0,0,0,0.04); }
+  input::placeholder { color: var(--muted-2); }
+
+  .lock-notice { background: var(--bg-2); border: 1px dashed var(--line-strong); border-radius: var(--radius-sm); padding: 10px 12px; font-size: 12px; color: var(--muted); display: flex; align-items: flex-start; gap: 8px; margin-top: 10px; }
+  .lock-notice svg { flex-shrink: 0; margin-top: 1px; }
+
+  .auto-color-badge { display: inline-flex; align-items: center; gap: 6px; padding: 6px 10px; background: var(--bg-2); border: 1px solid var(--line); border-radius: var(--radius-sm); font-family: 'Geist Mono', monospace; font-size: 11px; color: var(--muted); margin-top: 8px; }
+  .auto-color-badge .sw { width: 14px; height: 14px; border-radius: 50%; border: 1px solid var(--line-strong); }
+  .auto-color-badge strong { color: var(--ink); font-weight: 500; }
+
+  .pip { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-left: 4px; }
+  .pip.ok { background: var(--ok); }
+  .pip.low { background: var(--warn); }
+  .pip.out { background: var(--danger); }
+
+  .cust-right { position: sticky; top: 100px; align-self: start; display: flex; flex-direction: column; gap: 16px; }
+
+  .summary-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .summary-card .head { padding: 16px 20px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+  .summary-card .head h3 { font-size: 13px; font-weight: 500; }
+  .summary-card .head .badge { font-family: 'Geist Mono', monospace; font-size: 10.5px; color: var(--muted); }
+  .summary-card .body { padding: 16px 20px; }
+  .sumrow { display: flex; justify-content: space-between; padding: 5px 0; font-size: 13px; }
+  .sumrow .k { color: var(--muted); }
+  .sumrow .v { font-family: 'Geist Mono', monospace; }
+  .summary-card .total { border-top: 1px solid var(--line); margin-top: 12px; padding-top: 14px; display: flex; justify-content: space-between; align-items: baseline; }
+  .summary-card .total .l { color: var(--muted); font-size: 13px; }
+  .summary-card .total .a { font-family: 'Instrument Serif', serif; font-size: 32px; line-height: 1; letter-spacing: -0.01em; }
+  .summary-card .eta-row { display: flex; align-items: center; justify-content: space-between; padding: 14px 20px; border-top: 1px solid var(--line); background: var(--bg-2); font-size: 12.5px; }
+  .eta-row .left { display: flex; align-items: center; gap: 8px; color: var(--muted); }
+
+  .place { width: 100%; background: var(--ink); color: white; border: 0; border-radius: var(--radius-sm); padding: 14px; font-family: inherit; font-size: 13.5px; font-weight: 500; cursor: pointer; transition: all 0.15s ease; display: flex; align-items: center; justify-content: center; gap: 8px; }
+  .place:hover:not(:disabled) { background: var(--ink-2); }
+  .place:active:not(:disabled) { opacity: 0.85; }
+  .place:disabled { background: var(--muted-2); cursor: not-allowed; }
+
+  .availability-warn { background: var(--danger-bg); border: 1px solid #fecaca; border-radius: var(--radius-sm); padding: 10px 12px; font-size: 12px; color: var(--danger); display: flex; gap: 8px; align-items: flex-start; }
+  .availability-warn svg { flex-shrink: 0; margin-top: 1px; }
+
+  /* EMPLOYEE */
+  .emp { max-width: 1400px; margin: 0 auto; padding: 32px 24px 80px; }
+  .emp-head { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 28px; gap: 24px; flex-wrap: wrap; }
+  .emp-head .left h2 { font-family: 'Instrument Serif', serif; font-size: 36px; font-weight: 400; line-height: 1; letter-spacing: -0.02em; }
+  .emp-head .left p { color: var(--muted); font-size: 13.5px; margin-top: 6px; }
+  .stats { display: flex; gap: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 4px; flex-wrap: wrap; }
+  .stat { padding: 10px 18px; text-align: left; border-radius: var(--radius-sm); min-width: 100px; }
+  .stat .v { font-family: 'Instrument Serif', serif; font-size: 26px; line-height: 1; letter-spacing: -0.01em; }
+  .stat .l { font-size: 11px; color: var(--muted); margin-top: 4px; font-family: 'Geist Mono', monospace; letter-spacing: 0.02em; }
+
+  .emp-tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin-bottom: 24px; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .emp-tab { background: transparent; border: 0; padding: 10px 4px; margin-right: 22px; font-family: inherit; font-size: 13.5px; font-weight: 500; color: var(--muted); cursor: pointer; border-bottom: 1.5px solid transparent; margin-bottom: -1px; transition: all 0.15s ease; white-space: nowrap; }
+  .emp-tab:hover { color: var(--ink); }
+  .emp-tab.active { color: var(--ink); border-bottom-color: var(--ink); }
+
+  .emp-section { display: none; }
+  .emp-section.active { display: block; animation: fade .2s ease; }
+
+  .orders-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 12px; }
+  .order { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; transition: all 0.2s ease; }
+  .order:hover { border-color: var(--line-strong); box-shadow: var(--shadow-sm); }
+  .order.processing { border-color: var(--ink); position: relative; }
+  .order.processing::before { content: ''; position: absolute; inset: 0; border-radius: var(--radius); pointer-events: none; background: linear-gradient(90deg, transparent, rgba(0,0,0,0.04), transparent); background-size: 200% 100%; animation: shimmer 2s linear infinite; }
+  @keyframes shimmer { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+
+  .order-head { padding: 12px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; background: var(--bg-2); }
+  .order-head .id { font-family: 'Geist Mono', monospace; font-size: 12px; color: var(--muted); }
+  .order-head .id strong { color: var(--ink); font-weight: 500; }
+  .badge { font-family: 'Geist Mono', monospace; font-size: 10px; letter-spacing: 0.04em; padding: 3px 8px; border-radius: 999px; text-transform: uppercase; font-weight: 500; }
+  .badge.pending { background: var(--warn-bg); color: var(--warn); }
+  .badge.processing { background: #dbeafe; color: #1d4ed8; }
+  .badge.collected { background: var(--ok-bg); color: var(--ok); }
+  .badge.mistake { background: var(--danger-bg); color: var(--danger); }
+
+  .order-body { padding: 14px 16px; }
+  .order-title { font-family: 'Instrument Serif', serif; font-size: 22px; line-height: 1.05; margin-bottom: 4px; letter-spacing: -0.01em; }
+  .order-sub { font-family: 'Geist Mono', monospace; font-size: 11px; color: var(--muted); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.03em; }
+  .order-line { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; }
+  .order-line .k { color: var(--muted); }
+  .order-line .v { font-family: 'Geist Mono', monospace; letter-spacing: 0.02em; }
+  .order-price { margin-top: 12px; padding-top: 12px; border-top: 1px dashed var(--line); display: flex; justify-content: space-between; align-items: baseline; }
+  .order-price .a { font-family: 'Instrument Serif', serif; font-size: 22px; }
+  .order-printer { margin-top: 6px; font-size: 12px; color: var(--muted); font-family: 'Geist Mono', monospace; }
+  .order-printer strong { color: var(--ink); font-weight: 500; }
+
+  .order-actions { padding: 10px 16px; border-top: 1px solid var(--line); display: flex; gap: 6px; background: var(--bg-2); }
+  .order-actions button { flex: 1; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 8px; font-family: inherit; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.15s ease; color: var(--ink); }
+  .order-actions button:hover { background: var(--hover); border-color: var(--line-strong); }
+  .order-actions button.primary { background: var(--ink); color: white; border-color: var(--ink); }
+  .order-actions button.primary:hover { background: var(--ink-2); }
+  .order-actions button.danger { color: var(--danger); }
+  .order-actions button.danger:hover { background: var(--danger-bg); border-color: #fca5a5; }
+
+  /* STOCK */
+  .stock-tabs { display: flex; gap: 2px; margin-bottom: 16px; border: 1px solid var(--line); border-radius: 999px; padding: 3px; background: var(--bg-2); width: fit-content; flex-wrap: wrap; }
+  .stock-tab { background: transparent; border: 0; padding: 6px 14px; font-family: inherit; font-size: 12px; font-weight: 500; color: var(--muted); cursor: pointer; border-radius: 999px; transition: all 0.15s ease; }
+  .stock-tab.active { background: var(--surface); color: var(--ink); box-shadow: var(--shadow-sm); }
+  .stock-tab:not(.active):hover { color: var(--ink); }
+
+  .stock-section { display: none; }
+  .stock-section.active { display: block; animation: fade .2s ease; }
+
+  .variant-tabs { display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 16px; }
+  .variant-tab { display: inline-flex; align-items: center; gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 999px; padding: 6px 12px; font-family: inherit; font-size: 12px; font-weight: 500; color: var(--ink); cursor: pointer; transition: all 0.15s ease; }
+  .variant-tab:hover { background: var(--hover); }
+  .variant-tab.active { background: var(--ink); color: white; border-color: var(--ink); }
+  .variant-tab .sw { width: 12px; height: 12px; border-radius: 50%; border: 1px solid rgba(0,0,0,0.15); }
+  .variant-tab .warn-dot { width: 6px; height: 6px; border-radius: 50%; }
+  .variant-tab.active .warn-dot { box-shadow: 0 0 0 1.5px rgba(255,255,255,0.4); }
+
+  .stock-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(290px, 1fr)); gap: 16px; }
+  .stock-block { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .stock-block-head { padding: 14px 16px; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+  .stock-block-head h3 { font-size: 13.5px; font-weight: 500; display: flex; align-items: center; gap: 8px; }
+  .stock-block-head .count { font-family: 'Geist Mono', monospace; font-size: 11px; color: var(--muted); }
+  .stock-list { max-height: 380px; overflow-y: auto; -webkit-overflow-scrolling: touch; }
+  .stock-row { display: grid; grid-template-columns: 24px 1fr auto auto; align-items: center; gap: 12px; padding: 9px 16px; border-bottom: 1px solid var(--line); font-size: 13px; }
+  .stock-row:last-child { border-bottom: none; }
+  .stock-row:hover { background: var(--bg-2); }
+  .stock-row .key { font-family: 'Geist Mono', monospace; font-weight: 500; }
+  .stock-row .qty { font-family: 'Geist Mono', monospace; font-size: 13px; font-weight: 500; color: var(--ink); min-width: 28px; text-align: right; }
+  .adjust { display: flex; align-items: center; border: 1px solid var(--line); border-radius: var(--radius-sm); overflow: hidden; }
+  .adjust button { width: 30px; height: 30px; background: var(--surface); border: 0; cursor: pointer; font-size: 13px; color: var(--muted); transition: all 0.15s ease; }
+  .adjust button:hover { background: var(--ink); color: white; }
+  .adjust button:not(:last-child) { border-right: 1px solid var(--line); }
+
+  .warn-icon { display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 20px; }
+  .swatch { width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--line-strong); display: inline-block; }
+
+  .stock-info { background: var(--bg-2); border: 1px dashed var(--line-strong); border-radius: var(--radius-sm); padding: 10px 14px; font-size: 12px; color: var(--muted); margin-bottom: 16px; }
+  .stock-info strong { color: var(--ink); }
+
+  .log { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .log table { width: 100%; border-collapse: collapse; min-width: 600px; }
+  .log th { text-align: left; padding: 12px 16px; background: var(--bg-2); border-bottom: 1px solid var(--line); font-size: 11.5px; font-weight: 500; color: var(--muted); font-family: 'Geist Mono', monospace; letter-spacing: 0.04em; text-transform: uppercase; }
+  .log td { padding: 12px 16px; border-bottom: 1px solid var(--line); font-size: 13px; font-family: 'Geist Mono', monospace; }
+  .log tr:last-child td { border-bottom: none; }
+  .log .cost { color: var(--danger); font-weight: 500; }
+
+  .modal-bg { position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; display: none; align-items: center; justify-content: center; backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); padding: 20px; }
+  .modal-bg.show { display: flex; animation: fade .15s ease; }
+  .modal { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); padding: 24px; max-width: 440px; width: 100%; box-shadow: var(--shadow); animation: pop .2s ease; }
+  @keyframes pop { from { transform: scale(0.97); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .modal h3 { font-family: 'Instrument Serif', serif; font-size: 24px; margin-bottom: 6px; font-weight: 400; letter-spacing: -0.01em; }
+  .modal p { font-size: 13.5px; color: var(--muted); margin-bottom: 14px; }
+  .modal-actions { display: flex; gap: 8px; margin-top: 16px; }
+  .modal-actions button { flex: 1; padding: 10px; border-radius: var(--radius-sm); border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-family: inherit; font-size: 13px; font-weight: 500; transition: all 0.15s ease; color: var(--ink); }
+  .modal-actions button:hover { background: var(--hover); }
+  .modal-actions button.primary { background: var(--ink); color: white; border-color: var(--ink); }
+  .modal-actions button.primary:hover { background: var(--ink-2); }
+
+  .printer-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin: 14px 0; }
+  .printer-pick { border: 1px solid var(--line); background: var(--surface); border-radius: var(--radius-sm); padding: 10px; font-family: inherit; font-size: 13px; font-weight: 500; cursor: pointer; transition: all 0.15s ease; color: var(--ink); text-align: left; }
+  .printer-pick:hover { background: var(--hover); border-color: var(--line-strong); }
+  .printer-pick small { display: block; opacity: 0.6; font-weight: 400; font-size: 11px; margin-top: 2px; }
+
+  .toast { position: fixed; bottom: calc(24px + var(--safe-bottom)); left: 50%; transform: translateX(-50%) translateY(120px); background: var(--ink); color: white; padding: 12px 18px; border-radius: 999px; font-size: 13px; box-shadow: var(--shadow); z-index: 200; transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1); display: flex; align-items: center; gap: 10px; white-space: nowrap; }
+  .toast.show { transform: translateX(-50%) translateY(0); }
+  .toast svg { color: var(--ok); }
+
+  .empty { padding: 60px 20px; text-align: center; color: var(--muted); font-size: 13px; border: 1px dashed var(--line); border-radius: var(--radius); }
+  .empty .ic { width: 32px; height: 32px; margin: 0 auto 12px; color: var(--muted-2); }
+
+  /* DISPLAY CONTROL */
+  .disp-ctrl-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  @media (max-width: 800px) { .disp-ctrl-grid { grid-template-columns: 1fr; } }
+  .disp-ctrl-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+  .disp-ctrl-head { padding: 14px 16px; border-bottom: 1px solid var(--line); }
+  .disp-ctrl-head h3 { font-size: 13.5px; font-weight: 500; }
+  .preset-row { display: flex; align-items: center; gap: 12px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+  .preset-row:last-child { border-bottom: none; }
+  .preset-row .txt { flex: 1; font-size: 13px; }
+  .switch { position: relative; width: 38px; height: 22px; flex-shrink: 0; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch .slider { position: absolute; inset: 0; background: var(--line-strong); border-radius: 999px; transition: 0.2s; cursor: pointer; }
+  .switch .slider::before { content: ''; position: absolute; height: 16px; width: 16px; left: 3px; top: 3px; background: white; border-radius: 50%; transition: 0.2s; box-shadow: var(--shadow-sm); }
+  .switch input:checked + .slider { background: var(--ink); }
+  .switch input:checked + .slider::before { transform: translateX(16px); }
+
+  /* DISPLAY SCREEN */
+  #stage-display.active { display: flex; }
+  #stage-display { background: #0a0a0a; min-height: calc(100vh - 57px - var(--safe-top)); }
+  .disp { width: 100%; display: flex; flex-direction: column; min-height: calc(100vh - 57px - var(--safe-top)); color: #fff; }
+  .disp-header { display: flex; align-items: center; justify-content: space-between; padding: 22px 36px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+  .disp-brand { display: flex; align-items: center; gap: 12px; font-family: 'Instrument Serif', serif; font-size: 26px; letter-spacing: -0.01em; }
+  .disp-brand .dot { width: 9px; height: 9px; background: #fff; border-radius: 50%; }
+  .disp-clock { font-family: 'Geist Mono', monospace; font-size: 16px; color: rgba(255,255,255,0.55); letter-spacing: 0.02em; }
+
+  .disp-main { flex: 1; display: grid; grid-template-columns: 1fr 1.15fr; gap: 1px; background: rgba(255,255,255,0.08); }
+  @media (max-width: 820px) { .disp-main { grid-template-columns: 1fr; } }
+  .disp-col { background: #0a0a0a; padding: 28px 36px; display: flex; flex-direction: column; }
+  .disp-ready-col { background: #0c0f0c; }
+  .disp-col-head { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 22px; }
+  .disp-col-title { font-family: 'Geist Mono', monospace; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(255,255,255,0.5); }
+  .disp-col-count { font-family: 'Instrument Serif', serif; font-size: 30px; line-height: 1; color: rgba(255,255,255,0.85); }
+
+  .disp-ready-list { display: flex; flex-direction: column; gap: 12px; }
+  .disp-ready-card { background: linear-gradient(135deg, rgba(34,197,94,0.16), rgba(34,197,94,0.06)); border: 1px solid rgba(34,197,94,0.4); border-radius: 14px; padding: 22px 26px; display: flex; align-items: center; justify-content: space-between; animation: readyPop .4s cubic-bezier(0.34,1.56,0.64,1); }
+  @keyframes readyPop { from { transform: scale(0.94); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  .disp-ready-card .ordno { font-family: 'Instrument Serif', serif; font-size: 56px; line-height: 0.9; color: #fff; }
+  .disp-ready-card .ordno small { font-size: 22px; color: rgba(255,255,255,0.5); }
+  .disp-ready-card .meta { text-align: right; }
+  .disp-ready-card .meta .team { font-size: 16px; font-weight: 500; margin-bottom: 6px; }
+  .disp-ready-card .meta .tag { font-family: 'Geist Mono', monospace; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: #4ade80; display: inline-flex; align-items: center; gap: 6px; }
+  .disp-ready-card .meta .tag .blip { width: 7px; height: 7px; background: #4ade80; border-radius: 50%; animation: pulse 1.6s ease-in-out infinite; }
+
+  .disp-queue-list { display: flex; flex-direction: column; gap: 8px; }
+  .disp-queue-row { display: flex; align-items: center; justify-content: space-between; padding: 16px 20px; background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.07); border-radius: 11px; }
+  .disp-queue-row.printing { border-color: rgba(96,165,250,0.4); background: rgba(96,165,250,0.07); }
+  .disp-queue-row .left { display: flex; align-items: center; gap: 16px; }
+  .disp-queue-row .ordno { font-family: 'Instrument Serif', serif; font-size: 32px; line-height: 1; color: #fff; min-width: 78px; }
+  .disp-queue-row .ordno small { font-size: 15px; color: rgba(255,255,255,0.4); }
+  .disp-queue-row .status { font-family: 'Geist Mono', monospace; font-size: 11.5px; letter-spacing: 0.07em; text-transform: uppercase; padding: 4px 9px; border-radius: 999px; }
+  .disp-queue-row .status.pending { background: rgba(217,119,6,0.18); color: #fbbf24; }
+  .disp-queue-row .status.processing { background: rgba(96,165,250,0.18); color: #93c5fd; }
+  .disp-queue-row .wait { text-align: right; }
+  .disp-queue-row .wait .num { font-family: 'Instrument Serif', serif; font-size: 28px; line-height: 1; }
+  .disp-queue-row .wait .lbl { font-family: 'Geist Mono', monospace; font-size: 10px; letter-spacing: 0.08em; text-transform: uppercase; color: rgba(255,255,255,0.4); }
+
+  .disp-empty { padding: 40px 20px; text-align: center; color: rgba(255,255,255,0.35); font-size: 14px; border: 1px dashed rgba(255,255,255,0.12); border-radius: 12px; }
+
+  .disp-ticker { display: flex; align-items: center; border-top: 1px solid rgba(255,255,255,0.08); background: #111; overflow: hidden; padding-bottom: var(--safe-bottom); }
+  .disp-ticker-label { flex-shrink: 0; font-family: 'Geist Mono', monospace; font-size: 12px; letter-spacing: 0.12em; padding: 16px 22px; background: #fff; color: #0a0a0a; font-weight: 500; }
+  .disp-ticker-track { flex: 1; overflow: hidden; white-space: nowrap; }
+  .disp-ticker-track span { display: inline-block; padding-left: 100%; font-size: 15px; color: rgba(255,255,255,0.9); letter-spacing: 0.01em; animation: ticker 30s linear infinite; }
+  @keyframes ticker { from { transform: translateX(0); } to { transform: translateX(-100%); } }
+
+  /* iPad-specific touch tweaks */
+  @media (pointer: coarse) {
+    .chip { padding: 9px 14px; }
+    .adjust button { width: 36px; height: 36px; }
+    .order-actions button { padding: 12px 8px; }
+    .emp-tab { padding: 14px 4px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="nav">
+  <div class="brand"><span class="dot"></span>Jersey Print Studio <small>v4</small></div>
+  <div class="seg">
+    <button class="active" data-mode="customer">Customer</button>
+    <button data-mode="employee">Staff</button>
+    <button data-mode="display">Display</button>
+  </div>
+  <div class="nav-meta"><span class="pulse"></span><span id="navClock">—</span></div>
+</div>
+
+<div class="stage active" id="stage-customer">
+  <div class="cust">
+    <div class="cust-left">
+      <div class="preview">
+        <div class="preview-tabs">
+          <button class="active" data-view="back">Back</button>
+          <button data-view="front">Front</button>
+        </div>
+        <div class="preview-est"><span class="lbl">EST. READY</span><span id="estReady">—</span></div>
+        <div class="jersey-stage">
+          <svg class="jersey-svg" id="jerseySvg" viewBox="0 0 400 500" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="bodyShade" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stop-color="rgba(255,255,255,0.05)"/>
+                <stop offset="100%" stop-color="rgba(0,0,0,0.18)"/>
+              </linearGradient>
+              <filter id="softShadow"><feGaussianBlur stdDeviation="6"/></filter>
+            </defs>
+            <ellipse cx="200" cy="465" rx="120" ry="8" fill="rgba(0,0,0,0.08)" filter="url(#softShadow)"/>
+            <path id="jerseyBody" d="M100 70 L160 50 Q200 78 240 50 L300 70 L350 110 L322 152 L302 132 L302 442 Q200 462 98 442 L98 132 L78 152 L50 110 Z" fill="#ffffff" stroke="rgba(0,0,0,0.15)" stroke-width="1.5" stroke-linejoin="round"/>
+            <g id="adidasStripes" stroke="#000" stroke-width="3" fill="none" opacity="0.85">
+              <line x1="115" y1="72" x2="135" y2="62"/><line x1="122" y1="80" x2="142" y2="70"/><line x1="129" y1="88" x2="149" y2="78"/>
+              <line x1="265" y1="62" x2="285" y2="72"/><line x1="258" y1="70" x2="278" y2="80"/><line x1="251" y1="78" x2="271" y2="88"/>
+            </g>
+            <path d="M160 50 Q200 78 240 50" fill="none" stroke="rgba(0,0,0,0.25)" stroke-width="2" stroke-linejoin="round"/>
+            <path d="M100 70 L160 50 Q200 78 240 50 L300 70 L350 110 L322 152 L302 132 L302 442 Q200 462 98 442 L98 132 L78 152 L50 110 Z" fill="url(#bodyShade)" opacity="0.5"/>
+            <g id="backView">
+              <text id="svgName" x="200" y="180" text-anchor="middle" font-family="Geist, sans-serif" font-weight="700" font-size="28" fill="#000" letter-spacing="3"></text>
+              <text id="svgNumber" x="200" y="300" text-anchor="middle" font-family="Geist, sans-serif" font-weight="700" font-size="130" fill="#000" letter-spacing="-3"></text>
+            </g>
+            <g id="frontView" style="display:none">
+              <circle cx="135" cy="155" r="18" fill="rgba(0,0,0,0.08)" stroke="rgba(0,0,0,0.2)" stroke-width="1"/>
+              <text x="135" y="160" text-anchor="middle" font-family="Geist Mono" font-size="9" fill="#000" id="chestBadge">CREST</text>
+              <g transform="translate(260 145)" opacity="0.85">
+                <path d="M0 14 L8 0 L16 14 Z M8 8 L16 22 L0 22 Z M14 6 L22 20 L8 16 Z" fill="#000"/>
+              </g>
+              <g id="patchSlot1" transform="translate(160 220)" style="display:none">
+                <rect width="56" height="36" fill="rgba(255,255,255,0.95)" stroke="#000" stroke-width="1" rx="4"/>
+                <text x="28" y="22" text-anchor="middle" font-family="Geist" font-weight="600" font-size="9" fill="#000" id="patchText1">PATCH</text>
+              </g>
+              <g id="patchSlot2" transform="translate(225 220)" style="display:none">
+                <rect width="56" height="36" fill="rgba(255,255,255,0.95)" stroke="#000" stroke-width="1" rx="4"/>
+                <text x="28" y="22" text-anchor="middle" font-family="Geist" font-weight="600" font-size="9" fill="#000" id="patchText2">PATCH</text>
+              </g>
+            </g>
+          </svg>
+        </div>
+        <div class="preview-foot">
+          <span id="previewLabel">Select a team to start</span>
+          <span><strong id="previewPrice">£0</strong></span>
+        </div>
+      </div>
+
+      <div class="heading">
+        <div class="eyebrow">Studio</div>
+        <h1>Make it <em>yours</em>.</h1>
+        <p>Choose your team, your fit, your name. Each jersey is configured live above.</p>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3><span class="num">1</span> Team or Federation</h3>
+          <span class="hint" id="teamHint">— teams</span>
+        </div>
+        <div class="chips" id="teamChips"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3><span class="num">2</span> Fit &amp; Kit</h3>
+          <span class="hint">Authentic = match spec</span>
+        </div>
+        <div class="chips" id="fitChips">
+          <button class="chip active" data-fit="replica">Replica <span class="tag">£90</span></button>
+          <button class="chip" data-fit="authentic">Authentic <span class="tag">£120</span></button>
+        </div>
+        <div class="chips" id="kitChips" style="margin-top:8px">
+          <button class="chip active" data-kit="home">Home</button>
+          <button class="chip" data-kit="away">Away</button>
+          <button class="chip" data-kit="third">Third</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3><span class="num">3</span> Font</h3>
+          <span class="hint" id="fontHint">Pick a print style</span>
+        </div>
+        <div class="chips" id="fontChips"></div>
+        <div id="fontColorInfo"></div>
+        <div id="fontLockNotice"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3><span class="num">4</span> Name &amp; Number</h3>
+          <span class="hint">Name £10 · Number £10 · Both £20</span>
+        </div>
+        <div class="inputs">
+          <input type="text" id="nameInput" placeholder="Player name" maxlength="12" autocorrect="off" autocapitalize="characters" spellcheck="false"/>
+          <input type="number" id="numberInput" placeholder="#" min="0" max="99" inputmode="numeric"/>
+        </div>
+        <div class="inputs solo" style="margin-top:8px">
+          <select id="templateSelect"><option value="">— or use official player template —</option></select>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <h3><span class="num">5</span> Patches</h3>
+          <span class="hint">£5 each · max 2</span>
+        </div>
+        <div class="chips" id="patchChips"></div>
+        <div id="patchLockNotice"></div>
+      </div>
+    </div>
+
+    <div class="cust-right">
+      <div class="summary-card">
+        <div class="head">
+          <h3>Order Summary</h3>
+          <span class="badge" id="orderItems">0 items</span>
+        </div>
+        <div class="body">
+          <div id="sumRows"></div>
+          <div class="total">
+            <span class="l">Total</span>
+            <span class="a" id="totalAmt">£0</span>
+          </div>
+        </div>
+        <div class="eta-row">
+          <span class="left">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+            Estimated wait
+          </span>
+          <span id="etaText">— min</span>
+        </div>
+      </div>
+
+      <div id="availabilityBlock"></div>
+
+      <button class="place" id="placeBtn" disabled>
+        Place order
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h14M13 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </div>
+</div>
+
+<div class="stage" id="stage-employee">
+  <div class="emp">
+    <div class="emp-head">
+      <div class="left">
+        <h2>Operations</h2>
+        <p>Track orders, manage stock and log any mistakes.</p>
+      </div>
+      <div class="stats">
+        <div class="stat"><div class="v" id="statPending">0</div><div class="l">Pending</div></div>
+        <div class="stat"><div class="v" id="statProcessing">0</div><div class="l">Processing</div></div>
+        <div class="stat"><div class="v" id="statCollected">0</div><div class="l">Collected</div></div>
+        <div class="stat"><div class="v" id="statRevenue">£0</div><div class="l">Revenue</div></div>
+        <div class="stat"><div class="v" id="statLosses">£0</div><div class="l">Losses</div></div>
+      </div>
+    </div>
+
+    <div class="emp-tabs">
+      <button class="emp-tab active" data-tab="orders">Orders</button>
+      <button class="emp-tab" data-tab="stock">Stock</button>
+      <button class="emp-tab" data-tab="log">Mistakes</button>
+      <button class="emp-tab" data-tab="display">Display Screen</button>
+    </div>
+
+    <div class="emp-section active" id="sec-orders">
+      <div class="orders-grid" id="ordersGrid"></div>
+    </div>
+
+    <div class="emp-section" id="sec-stock">
+      <div class="stock-info">
+        <strong>Stock is tracked per font variant.</strong> Each font's letters and numbers come in separate colour stocks.
+      </div>
+      <div class="stock-tabs" id="stockTabs">
+        <button class="stock-tab active" data-stockfont="pl">Premier League font</button>
+        <button class="stock-tab" data-stockfont="cup">Cup font (per club)</button>
+        <button class="stock-tab" data-stockfont="fed">Federation font (per nation)</button>
+        <button class="stock-tab" data-stockfont="patches">Patches</button>
+      </div>
+
+      <div class="stock-section active" id="stockSec-pl">
+        <div class="variant-tabs" id="plVariantTabs"></div>
+        <div class="stock-grid" id="plStockGrid"></div>
+      </div>
+      <div class="stock-section" id="stockSec-cup">
+        <div class="variant-tabs" id="cupVariantTabs"></div>
+        <div class="stock-grid" id="cupStockGrid"></div>
+      </div>
+      <div class="stock-section" id="stockSec-fed">
+        <div class="variant-tabs" id="fedVariantTabs"></div>
+        <div class="stock-grid" id="fedStockGrid"></div>
+      </div>
+      <div class="stock-section" id="stockSec-patches">
+        <div class="stock-grid">
+          <div class="stock-block" style="grid-column:1/-1; max-width:500px">
+            <div class="stock-block-head"><h3>Patches</h3><span class="count" id="patchesCount">—</span></div>
+            <div class="stock-list" id="stockPatches"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="emp-section" id="sec-log">
+      <div class="log">
+        <table>
+          <thead><tr><th>Time</th><th>Order</th><th>Printer</th><th>Note</th><th>Jersey</th><th style="text-align:right">Cost</th></tr></thead>
+          <tbody id="logBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="emp-section" id="sec-display">
+      <div class="stock-info">
+        <strong>Controls the in-store Display Screen.</strong> Toggle preset announcements on or off, and add a custom message.
+      </div>
+      <div class="disp-ctrl-grid">
+        <div class="disp-ctrl-card">
+          <div class="disp-ctrl-head"><h3>Preset announcements</h3></div>
+          <div id="presetList"></div>
+        </div>
+        <div class="disp-ctrl-card">
+          <div class="disp-ctrl-head"><h3>Custom message</h3></div>
+          <div style="padding:16px">
+            <textarea id="customMsgInput" placeholder="Type a custom in-store message…" rows="3"
+              style="width:100%; background:var(--surface); border:1px solid var(--line); border-radius:var(--radius-sm); padding:10px 12px; font-family:'Geist',sans-serif; font-size:13px; color:var(--ink); resize:vertical"></textarea>
+            <label style="display:flex; align-items:center; gap:8px; margin-top:10px; font-size:13px; cursor:pointer">
+              <input type="checkbox" id="customMsgActive" style="width:auto; cursor:pointer" />
+              Show this message on the Display
+            </label>
+            <button id="saveCustomMsg" class="place" style="margin-top:12px; padding:10px">Save message</button>
+          </div>
+        </div>
+      </div>
+      <div class="disp-ctrl-card" style="margin-top:16px; max-width:640px">
+        <div class="disp-ctrl-head"><h3>Display preview</h3></div>
+        <div style="padding:16px">
+          <p style="font-size:12.5px; color:var(--muted); margin-bottom:10px">What currently scrolls on the in-store screen:</p>
+          <div id="tickerPreview" style="background:var(--ink); color:white; border-radius:var(--radius-sm); padding:12px 16px; font-size:13px; font-family:'Geist Mono',monospace">—</div>
+          <button id="openDisplayBtn" class="place" style="margin-top:12px; padding:10px; background:var(--surface); color:var(--ink); border:1px solid var(--line)">Open Display Screen →</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="stage" id="stage-display">
+  <div class="disp">
+    <div class="disp-header">
+      <div class="disp-brand"><span class="dot"></span><span>Jersey Print Studio</span></div>
+      <div class="disp-clock" id="dispClock">—</div>
+    </div>
+    <div class="disp-main">
+      <div class="disp-col disp-ready-col">
+        <div class="disp-col-head">
+          <span class="disp-col-title">Ready for collection</span>
+          <span class="disp-col-count" id="dispReadyCount">0</span>
+        </div>
+        <div class="disp-ready-list" id="dispReadyList"></div>
+      </div>
+      <div class="disp-col disp-queue-col">
+        <div class="disp-col-head">
+          <span class="disp-col-title">In progress</span>
+          <span class="disp-col-count" id="dispQueueCount">0</span>
+        </div>
+        <div class="disp-queue-list" id="dispQueueList"></div>
+      </div>
+    </div>
+    <div class="disp-ticker">
+      <div class="disp-ticker-label">STORE NEWS</div>
+      <div class="disp-ticker-track" id="dispTickerTrack"><span id="dispTickerText">Welcome to Jersey Print Studio.</span></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal-bg" id="modalBg">
+  <div class="modal">
+    <h3 id="modalTitle">—</h3>
+    <p id="modalBody">—</p>
+    <div id="modalExtra"></div>
+    <div class="modal-actions" id="modalActions"></div>
+  </div>
+</div>
+
+<div class="toast" id="toast">
+  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+  <span id="toastText">Saved</span>
+</div>
+
+<script>
+/* ============== DATA ============== */
+const PL_COLORS = { White:'#ffffff', Black:'#000000', Navy:'#001f5b', Red:'#dc2626' };
+
+const TEAMS = [
+  { id:'ars', name:'Arsenal',         kind:'pl-club',    comps:['PL','UCL','FA','CARABAO'], primary:'#ef0107', secondary:'#ffffff', third:'#063672', crest:'ARS',    kitFont:{ home:{font:'pl',color:'White'}, away:{font:'pl',color:'Black'}, third:{font:'pl',color:'White'} } },
+  { id:'liv', name:'Liverpool',       kind:'pl-club',    comps:['PL','UCL','FA','CARABAO'], primary:'#c8102e', secondary:'#ffffff', third:'#00B2A9', crest:'LFC',    kitFont:{ home:{font:'pl',color:'White'}, away:{font:'pl',color:'Black'}, third:{font:'pl',color:'White'} } },
+  { id:'man', name:'Manchester Utd',  kind:'pl-club',    comps:['PL','FA','CARABAO'],       primary:'#da020e', secondary:'#FFE500', third:'#000000', crest:'MUFC',   kitFont:{ home:{font:'pl',color:'White'}, away:{font:'pl',color:'Black'}, third:{font:'pl',color:'White'} } },
+  { id:'rma', name:'Real Madrid',     kind:'ucl-only',   comps:['UCL'],                     primary:'#ffffff', secondary:'#000000', third:'#FFD700', crest:'RMA',    kitFont:{ home:{font:'cup',color:'rma'}, away:{font:'cup',color:'rma'}, third:{font:'cup',color:'rma'} } },
+  { id:'juv', name:'Juventus',        kind:'ucl-only',   comps:['UCL'],                     primary:'#ffffff', secondary:'#000000', third:'#FFC72C', crest:'JUV',    kitFont:{ home:{font:'cup',color:'juv'}, away:{font:'cup',color:'juv'}, third:{font:'cup',color:'juv'} } },
+  { id:'fcb', name:'Bayern Munich',   kind:'ucl-only',   comps:['UCL'],                     primary:'#dc052d', secondary:'#ffffff', third:'#0066b2', crest:'FCB',    kitFont:{ home:{font:'cup',color:'fcb'}, away:{font:'cup',color:'fcb'}, third:{font:'cup',color:'fcb'} } },
+  { id:'arg', name:'Argentina',       kind:'federation', comps:['FED'],                     primary:'#75AADB', secondary:'#ffffff', third:'#0b1d51', crest:'AFA',    kitFont:{ home:{font:'fed',color:'arg'}, away:{font:'fed',color:'arg'}, third:{font:'fed',color:'arg'} } },
+  { id:'ger', name:'Germany',         kind:'federation', comps:['FED'],                     primary:'#ffffff', secondary:'#000000', third:'#dc143c', crest:'DFB',    kitFont:{ home:{font:'fed',color:'ger'}, away:{font:'fed',color:'ger'}, third:{font:'fed',color:'ger'} } },
+  { id:'esp', name:'Spain',           kind:'federation', comps:['FED'],                     primary:'#c60b1e', secondary:'#FFD700', third:'#0b1d51', crest:'RFEF',   kitFont:{ home:{font:'fed',color:'esp'}, away:{font:'fed',color:'esp'}, third:{font:'fed',color:'esp'} } }
+];
+
+const FONTS = {
+  pl:  { id:'pl',  label:'Premier League', variants:[ {id:'White',label:'White',swatch:'#ffffff'}, {id:'Black',label:'Black',swatch:'#000000'}, {id:'Navy',label:'Navy',swatch:'#001f5b'}, {id:'Red',label:'Red',swatch:'#dc2626'} ] },
+  cup: { id:'cup', label:'Cup',            variants:[ {id:'ars',label:'Arsenal',swatch:'#ef0107'}, {id:'liv',label:'Liverpool',swatch:'#c8102e'}, {id:'man',label:'Manchester Utd',swatch:'#da020e'}, {id:'rma',label:'Real Madrid',swatch:'#ffffff'}, {id:'juv',label:'Juventus',swatch:'#000000'}, {id:'fcb',label:'Bayern Munich',swatch:'#dc052d'} ] },
+  fed: { id:'fed', label:'Federation',     variants:[ {id:'arg',label:'Argentina',swatch:'#75AADB'}, {id:'ger',label:'Germany',swatch:'#000000'}, {id:'esp',label:'Spain',swatch:'#c60b1e'} ] }
+};
+
+const PATCHES = [
+  { id:'pl',         name:'Premier League',         font:'pl',  reqComp:null },
+  { id:'norfr',      name:'No Room For Racism',     font:'pl',  reqComp:null },
+  { id:'ucl',        name:'UEFA Champions League',  font:'cup', reqComp:'UCL' },
+  { id:'foundation', name:'UEFA Foundation',        font:'cup', reqComp:'UCL' },
+  { id:'facup',      name:'FA Cup',                 font:'cup', reqComp:'FA' },
+  { id:'carabao',    name:'Carabao Cup',            font:'cup', reqComp:'CARABAO' },
+  { id:'wc26',       name:'World Cup 2026',         font:'fed', reqComp:'FED' }
+];
+
+const PLAYER_TEMPLATES = [
+  { team:'ars', name:'SAKA',        number:7  },
+  { team:'ars', name:'ODEGAARD',    number:8  },
+  { team:'liv', name:'SALAH',       number:11 },
+  { team:'liv', name:'VAN DIJK',    number:4  },
+  { team:'man', name:'GARNACHO',    number:17 },
+  { team:'man', name:'BRUNO',       number:8  },
+  { team:'rma', name:'BELLINGHAM',  number:5  },
+  { team:'rma', name:'VINICIUS JR', number:7  },
+  { team:'rma', name:'MBAPPE',      number:9  },
+  { team:'juv', name:'VLAHOVIC',    number:9  },
+  { team:'juv', name:'YILDIZ',      number:10 },
+  { team:'fcb', name:'KANE',        number:9  },
+  { team:'fcb', name:'MUSIALA',     number:42 },
+  { team:'arg', name:'MESSI',       number:10 },
+  { team:'ger', name:'WIRTZ',       number:17 },
+  { team:'esp', name:'YAMAL',       number:19 }
+];
+
+const PRINTERS = ['Kevin','Sharmarke','Robleh','Harry','Noe','Kiyane','Arlindo'];
+const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+const NUMBERS = ['0','1','2','3','4','5','6','7','8','9'];
+
+const PRESET_NEWS = [
+  { id:'p1', text:'Customise any jersey in-store — name, number and official patches.' },
+  { id:'p2', text:'Average print time is around 10 minutes per shirt.' },
+  { id:'p3', text:'Ask a member of staff about authentic match-spec jerseys.' },
+  { id:'p4', text:'New season kits now available — home, away and third.' },
+  { id:'p5', text:'Collect your order from the counter when your number shows in green.' }
+];
+
+/* ============== STATE ============== */
+const STORE_KEY = 'jpStudio_v3';
+
+function defaultStock(){
+  const letters={pl:{},cup:{},fed:{}}, numbers={pl:{},cup:{},fed:{}}, templates={pl:{},cup:{},fed:{}};
+  Object.entries(FONTS).forEach(([fontId,font]) => {
+    font.variants.forEach(v => {
+      letters[fontId][v.id]={};numbers[fontId][v.id]={};templates[fontId][v.id]={};
+      LETTERS.forEach(l => letters[fontId][v.id][l]=40+Math.floor(Math.random()*40));
+      NUMBERS.forEach(n => numbers[fontId][v.id][n]=40+Math.floor(Math.random()*40));
+    });
+  });
+  letters.pl.White['Q']=0; letters.pl.White['Z']=4; letters.pl.Black['A']=12;
+  numbers.pl.White['7']=18; letters.cup.rma['M']=0; numbers.fed.arg['1']=8;
+  PLAYER_TEMPLATES.forEach(t => {
+    const team=TEAMS.find(x=>x.id===t.team);
+    const kf=team.kitFont.home;
+    if(!templates[kf.font][kf.color])templates[kf.font][kf.color]={};
+    templates[kf.font][kf.color][t.team+'-'+t.name]=5+Math.floor(Math.random()*25);
+  });
+  templates.cup.rma['rma-MBAPPE']=2;
+  const patches={};
+  PATCHES.forEach(p=>patches[p.id]=25+Math.floor(Math.random()*60));
+  patches.carabao=0; patches.foundation=12;
+  return {letters,numbers,templates,patches};
+}
+
+let state = {
+  orders:[], mistakes:[], stock:defaultStock(),
+  counter:1001, revenue:0, completionTimes:[],
+  news:{activePresets:['p1','p2','p5'],customText:'',customActive:false}
+};
+
+async function loadState(){
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) state = { ...state, ...JSON.parse(raw) };
+  } catch(e){}
+  if (!state.completionTimes) state.completionTimes=[];
+  if (!state.news) state.news={activePresets:['p1','p2','p5'],customText:'',customActive:false};
+}
+async function saveState(){
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch(e){}
+}
+
+/* ============== CONFIG ============== */
+const cfg = { team:null, fit:'replica', kit:'home', view:'back', font:null, fontColor:null, name:'', number:'', template:'', patches:[] };
+
+function teamObj(){ return TEAMS.find(t=>t.id===cfg.team)||null; }
+
+function autoFontVariant(){
+  const t=teamObj(); if(!t||!cfg.font)return null;
+  const kf=t.kitFont[cfg.kit];
+  if(kf&&kf.font===cfg.font)return kf.color;
+  if(cfg.font==='cup'&&t.kind==='pl-club')return t.id;
+  return null;
+}
+
+function availableFonts(){
+  const t=teamObj(); if(!t)return[];
+  if(t.kind==='pl-club')return[FONTS.pl,FONTS.cup];
+  if(t.kind==='ucl-only')return[FONTS.cup];
+  if(t.kind==='federation')return[FONTS.fed];
+  return[];
+}
+
+function availablePatches(){
+  const t=teamObj(); if(!t||!cfg.font)return[];
+  return PATCHES.filter(p=>{
+    if(p.font!==cfg.font)return false;
+    if(!p.reqComp)return true;
+    return t.comps.includes(p.reqComp);
+  });
+}
+
+function getStock(kind,fontId,variantId,key){ return(state.stock[kind][fontId]?.[variantId]?.[key])||0; }
+function setStock(kind,fontId,variantId,key,qty){
+  if(!state.stock[kind][fontId])state.stock[kind][fontId]={};
+  if(!state.stock[kind][fontId][variantId])state.stock[kind][fontId][variantId]={};
+  state.stock[kind][fontId][variantId][key]=Math.max(0,qty);
+}
+
+function stockCheck(){
+  const issues=[];
+  if(!cfg.font)return issues;
+  const variant=cfg.fontColor; if(!variant)return issues;
+  const fontLabel=FONTS[cfg.font].label;
+  const variantLabel=FONTS[cfg.font].variants.find(v=>v.id===variant)?.label||variant;
+  if(cfg.template){
+    if(getStock('templates',cfg.font,variant,cfg.template)<1){
+      const tplName=cfg.template.split('-').slice(1).join('-');
+      issues.push(`Template "${tplName}" out of stock (${fontLabel} · ${variantLabel})`);
+    }
+  } else {
+    if(cfg.name){
+      const need={};
+      cfg.name.replace(/[^A-Z]/g,'').split('').forEach(ch=>need[ch]=(need[ch]||0)+1);
+      Object.entries(need).forEach(([ch,n])=>{ if(getStock('letters',cfg.font,variant,ch)<n) issues.push(`Letter "${ch}" out of stock (${fontLabel} · ${variantLabel})`); });
+    }
+    if(cfg.number!==''){
+      const need={};
+      String(cfg.number).split('').forEach(ch=>need[ch]=(need[ch]||0)+1);
+      Object.entries(need).forEach(([ch,n])=>{ if(getStock('numbers',cfg.font,variant,ch)<n) issues.push(`Number "${ch}" out of stock (${fontLabel} · ${variantLabel})`); });
+    }
+  }
+  cfg.patches.forEach(pid=>{ if((state.stock.patches[pid]||0)<1){ const p=PATCHES.find(x=>x.id===pid); issues.push(`Patch "${p.name}" out of stock`); } });
+  return issues;
+}
+
+/* ============== WAIT TIME ============== */
+function avgCompletionMs(){ const arr=state.completionTimes||[]; if(arr.length<1)return 10*60*1000; const last=arr.slice(-5); return last.reduce((a,b)=>a+b,0)/last.length; }
+function estimatedWaitMs(){ const queue=state.orders.filter(o=>o.status==='pending'||o.status==='processing').length; return Math.max(1,queue+1)*avgCompletionMs(); }
+function formatMs(ms){ const m=Math.round(ms/60000); if(m<60)return m+' min'; const h=Math.floor(m/60); return h+'h '+(m%60)+'m'; }
+
+/* ============== PRICING ============== */
+function priceFor(){
+  let total=cfg.fit==='authentic'?120:90;
+  const hasName=(cfg.name&&cfg.name.trim())||cfg.template;
+  const hasNumber=cfg.number!==''||cfg.template;
+  if(hasName&&hasNumber)total+=20; else if(hasName)total+=10; else if(hasNumber)total+=10;
+  total+=cfg.patches.length*5;
+  return total;
+}
+
+/* ============== RENDER: CUSTOMER ============== */
+function renderTeams(){
+  const wrap=document.getElementById('teamChips'); wrap.innerHTML='';
+  TEAMS.forEach(t=>{
+    const tag=t.kind==='pl-club'?'PL':t.kind==='ucl-only'?'UCL':'FED';
+    const b=document.createElement('button');
+    b.className='chip'+(cfg.team===t.id?' active':'');
+    b.innerHTML=`${t.name} <span class="tag">${tag}</span>`;
+    b.onclick=()=>{ cfg.team=t.id; cfg.font=null; cfg.fontColor=null; cfg.patches=[]; cfg.template=''; document.getElementById('templateSelect').value=''; renderTeams();renderFonts();renderPatches();renderTemplates();renderJersey();renderSummary();renderAvailability(); };
+    wrap.appendChild(b);
+  });
+  document.getElementById('teamHint').textContent=TEAMS.length+' teams';
+}
+
+function renderFonts(){
+  const wrap=document.getElementById('fontChips'),colInfo=document.getElementById('fontColorInfo'),notice=document.getElementById('fontLockNotice');
+  wrap.innerHTML='';colInfo.innerHTML='';notice.innerHTML='';
+  if(!cfg.team){document.getElementById('fontHint').textContent='Select a team first';return;}
+  const t=teamObj();
+  availableFonts().forEach(f=>{
+    const b=document.createElement('button');
+    b.className='chip'+(cfg.font===f.id?' active':'');
+    b.textContent=f.label;
+    b.onclick=()=>{ cfg.font=f.id; cfg.fontColor=autoFontVariant()||f.variants[0].id; cfg.patches=[]; renderFonts();renderPatches();renderJersey();renderSummary();renderAvailability(); };
+    wrap.appendChild(b);
+  });
+  if(cfg.font){ const variant=autoFontVariant(); if(variant)cfg.fontColor=variant; const v=FONTS[cfg.font].variants.find(x=>x.id===cfg.fontColor); if(v){ const lightSw=['#ffffff','#FFE500','#FFC72C','#FFD700'].includes(v.swatch); colInfo.innerHTML=`<div class="auto-color-badge"><span class="sw" style="background:${v.swatch}${lightSw?';border-color:#ccc':''}"></span>Font colour for this kit: <strong>${v.label}</strong></div>`; } }
+  let lock='';
+  if(t.kind==='pl-club')lock=`${t.name} is a Premier League club. Available fonts: PL or Cup. Colour is auto-matched to kit.`;
+  else if(t.kind==='ucl-only')lock=`${t.name} uses the Cup font only.`;
+  else if(t.kind==='federation')lock=`Federation jerseys use the Federation font only.`;
+  if(lock)notice.innerHTML=`<div class="lock-notice"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>${lock}</div>`;
+  document.getElementById('fontHint').textContent=cfg.font?'Colour matches kit':'Pick a print style';
+}
+
+function renderPatches(){
+  const wrap=document.getElementById('patchChips'),notice=document.getElementById('patchLockNotice');
+  wrap.innerHTML='';notice.innerHTML='';
+  if(!cfg.team){wrap.innerHTML='<span style="color:var(--muted);font-size:12px">Select a team to view available patches</span>';return;}
+  if(!cfg.font){wrap.innerHTML='<span style="color:var(--muted);font-size:12px">Pick a font to view compatible patches</span>';return;}
+  const avail=availablePatches();
+  const blocked=PATCHES.filter(p=>p.font===cfg.font&&!avail.find(a=>a.id===p.id));
+  avail.forEach(p=>{
+    const stock=state.stock.patches[p.id]||0,oos=stock<1;
+    const b=document.createElement('button');
+    b.className='chip'+(cfg.patches.includes(p.id)?' active':'')+(oos?' disabled':'');
+    const pip=oos?'<span class="pip out"></span>':(stock<20?'<span class="pip low"></span>':'');
+    b.innerHTML=`${p.name} ${pip} <span class="tag">£5</span>`;
+    b.onclick=()=>{ if(oos)return; const i=cfg.patches.indexOf(p.id); if(i>=0)cfg.patches.splice(i,1); else{ if(cfg.patches.length>=2){showToast('Maximum 2 patches');return;} cfg.patches.push(p.id); } renderPatches();renderJersey();renderSummary();renderAvailability(); };
+    wrap.appendChild(b);
+  });
+  if(avail.length===0)wrap.innerHTML='<span style="color:var(--muted);font-size:12px">No patches available for this combination</span>';
+  if(blocked.length>0)notice.innerHTML=`<div class="lock-notice"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M4.93 4.93l14.14 14.14"/></svg>${blocked.length} patch${blocked.length>1?'es':''} unavailable: ${blocked.map(p=>p.name).join(', ')} (team not in competition)</div>`;
+}
+
+function renderTemplates(){
+  const sel=document.getElementById('templateSelect');
+  sel.innerHTML='<option value="">— or use official player template —</option>';
+  if(!cfg.team||!cfg.font||!cfg.fontColor)return;
+  PLAYER_TEMPLATES.filter(t=>t.team===cfg.team).forEach(t=>{
+    const key=t.team+'-'+t.name,stk=getStock('templates',cfg.font,cfg.fontColor,key),oos=stk<1;
+    const opt=document.createElement('option');
+    opt.value=key; opt.disabled=oos;
+    opt.textContent=`${t.name} · #${t.number}${oos?' (out of stock)':stk<5?` (low: ${stk})`:''}`;
+    sel.appendChild(opt);
+  });
+}
+
+function renderJersey(){
+  const t=teamObj();
+  const body=document.getElementById('jerseyBody');
+  let fill='#ffffff',text='#000000';
+  if(t){ fill=cfg.kit==='home'?t.primary:cfg.kit==='away'?t.secondary:t.third; const light=['#ffffff','#FFD700','#FFE500','#75AADB','#FFC72C'].includes(fill); text=light?'#000000':'#ffffff'; }
+  body.setAttribute('fill',fill);
+  document.getElementById('adidasStripes').setAttribute('stroke',text);
+  let nameNumColor=text;
+  if(cfg.font==='pl'&&cfg.fontColor)nameNumColor=PL_COLORS[cfg.fontColor]||text;
+  else if((cfg.font==='cup'||cfg.font==='fed')&&cfg.fontColor){ const v=FONTS[cfg.font].variants.find(x=>x.id===cfg.fontColor); if(v)nameNumColor=v.swatch; if(nameNumColor===fill)nameNumColor=text; }
+  let dispName=cfg.name||'',dispNum=cfg.number;
+  if(cfg.template){ const tpl=PLAYER_TEMPLATES.find(p=>(p.team+'-'+p.name)===cfg.template); if(tpl){dispName=tpl.name;dispNum=tpl.number;} }
+  const nameEl=document.getElementById('svgName'),numEl=document.getElementById('svgNumber');
+  nameEl.textContent=(dispName||'').toUpperCase(); nameEl.setAttribute('fill',nameNumColor);
+  numEl.textContent=(dispNum===''||dispNum===undefined||dispNum===null)?'':dispNum; numEl.setAttribute('fill',nameNumColor);
+  if(cfg.font==='pl'){nameEl.setAttribute('font-family','Geist, sans-serif');nameEl.setAttribute('font-weight','800');numEl.setAttribute('font-family','Geist, sans-serif');numEl.setAttribute('font-weight','800');}
+  else if(cfg.font==='cup'){nameEl.setAttribute('font-family','Instrument Serif, serif');nameEl.setAttribute('font-weight','500');numEl.setAttribute('font-family','Instrument Serif, serif');numEl.setAttribute('font-weight','500');}
+  else if(cfg.font==='fed'){nameEl.setAttribute('font-family','Geist, sans-serif');nameEl.setAttribute('font-weight','700');numEl.setAttribute('font-family','Geist, sans-serif');numEl.setAttribute('font-weight','700');}
+  if(t)document.getElementById('chestBadge').textContent=t.crest;
+  const p1=document.getElementById('patchSlot1'),p2=document.getElementById('patchSlot2');
+  const t1=document.getElementById('patchText1'),t2=document.getElementById('patchText2');
+  if(cfg.patches[0]){p1.style.display='';t1.textContent=((PATCHES.find(x=>x.id===cfg.patches[0])||{}).name||'').toUpperCase().slice(0,12);}else p1.style.display='none';
+  if(cfg.patches[1]){p2.style.display='';t2.textContent=((PATCHES.find(x=>x.id===cfg.patches[1])||{}).name||'').toUpperCase().slice(0,12);}else p2.style.display='none';
+  document.getElementById('backView').style.display=cfg.view==='back'?'':'none';
+  document.getElementById('frontView').style.display=cfg.view==='front'?'':'none';
+  const label=t?`${t.name} · ${cfg.kit.charAt(0).toUpperCase()+cfg.kit.slice(1)} · ${cfg.fit.charAt(0).toUpperCase()+cfg.fit.slice(1)}`:'Select a team to start';
+  document.getElementById('previewLabel').textContent=label;
+  document.getElementById('previewPrice').textContent='£'+priceFor();
+  document.getElementById('estReady').textContent=formatMs(estimatedWaitMs());
+}
+
+function renderSummary(){
+  const wrap=document.getElementById('sumRows'); wrap.innerHTML='';
+  const t=teamObj(); let count=0;
+  const add=(k,v)=>{ count++; const d=document.createElement('div'); d.className='sumrow'; d.innerHTML=`<span class="k">${k}</span><span class="v">${v}</span>`; wrap.appendChild(d); };
+  if(t)add(`${cfg.fit==='authentic'?'Authentic':'Replica'} · ${t.name}`,'£'+(cfg.fit==='authentic'?120:90));
+  else add('Choose a team to start','—');
+  if(cfg.font&&cfg.fontColor){ const fl=FONTS[cfg.font].label,vl=FONTS[cfg.font].variants.find(v=>v.id===cfg.fontColor)?.label||cfg.fontColor; add('Font',`${fl} · ${vl}`); }
+  const hasName=(cfg.name&&cfg.name.trim())||cfg.template,hasNumber=cfg.number!==''||cfg.template;
+  if(hasName&&hasNumber)add('Name + Number print','£20');
+  else if(hasName)add('Name print','£10');
+  else if(hasNumber)add('Number print','£10');
+  cfg.patches.forEach(pid=>{ const p=PATCHES.find(x=>x.id===pid); add(`Patch · ${p.name}`,'£5'); });
+  document.getElementById('totalAmt').textContent='£'+priceFor();
+  document.getElementById('orderItems').textContent=count+' item'+(count===1?'':'s');
+  document.getElementById('etaText').textContent=formatMs(estimatedWaitMs());
+  const issues=stockCheck();
+  document.getElementById('placeBtn').disabled=!cfg.team||!cfg.font||!cfg.fontColor||issues.length>0;
+}
+
+function renderAvailability(){
+  const block=document.getElementById('availabilityBlock'),issues=stockCheck();
+  if(issues.length===0){block.innerHTML='';return;}
+  block.innerHTML=`<div class="availability-warn"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg><div><strong>Cannot proceed:</strong><br>${issues.map(i=>'• '+i).join('<br>')}</div></div>`;
+}
+
+/* ============== PLACE ORDER ============== */
+async function placeOrder(){
+  const t=teamObj(); if(!t||!cfg.font||!cfg.fontColor)return;
+  if(stockCheck().length>0){showToast('Check stock availability');return;}
+  let name=cfg.name||'',number=cfg.number,templateKey=null;
+  if(cfg.template){ const tpl=PLAYER_TEMPLATES.find(p=>(p.team+'-'+p.name)===cfg.template); if(tpl){name=tpl.name;number=tpl.number;templateKey=cfg.team+'-'+tpl.name;} }
+  const order={ id:state.counter++, ts:Date.now(), startedAt:null, completedAt:null, team:t.name, teamId:t.id, fit:cfg.fit, kit:cfg.kit, font:cfg.font, fontColor:cfg.fontColor, name:(name||'').toUpperCase(), number:number===''?null:Number(number), template:templateKey, patches:cfg.patches.slice(), price:priceFor(), status:'pending', printer:null };
+  if(templateKey){ setStock('templates',cfg.font,cfg.fontColor,templateKey,getStock('templates',cfg.font,cfg.fontColor,templateKey)-1); }
+  else {
+    if(order.name)for(const ch of order.name.replace(/[^A-Z]/g,''))setStock('letters',cfg.font,cfg.fontColor,ch,getStock('letters',cfg.font,cfg.fontColor,ch)-1);
+    if(order.number!==null)for(const ch of String(order.number))setStock('numbers',cfg.font,cfg.fontColor,ch,getStock('numbers',cfg.font,cfg.fontColor,ch)-1);
+  }
+  order.patches.forEach(p=>{ state.stock.patches[p]=Math.max(0,(state.stock.patches[p]||0)-1); });
+  state.orders.unshift(order);
+  await saveState();
+  showModal({ title:'Order placed', body:`#${order.id} · ${order.team} · £${order.price}. Estimated ready in ${formatMs(estimatedWaitMs())}.`, actions:[{label:'Start new order',primary:true,onclick:()=>{resetCfg();closeModal();}}] });
+  renderOrders();renderStock();renderEmpStats();renderDisplay();
+}
+
+function resetCfg(){
+  cfg.team=null;cfg.fit='replica';cfg.kit='home';cfg.view='back';cfg.font=null;cfg.fontColor=null;cfg.name='';cfg.number='';cfg.template='';cfg.patches=[];
+  document.getElementById('nameInput').value=''; document.getElementById('numberInput').value=''; document.getElementById('templateSelect').value='';
+  document.querySelectorAll('#fitChips .chip').forEach(p=>p.classList.toggle('active',p.dataset.fit==='replica'));
+  document.querySelectorAll('#kitChips .chip').forEach(p=>p.classList.toggle('active',p.dataset.kit==='home'));
+  document.querySelectorAll('.preview-tabs button').forEach(b=>b.classList.toggle('active',b.dataset.view==='back'));
+  renderTeams();renderFonts();renderPatches();renderTemplates();renderJersey();renderSummary();renderAvailability();
+}
+
+/* ============== EMPLOYEE: ORDERS ============== */
+function renderOrders(){
+  const grid=document.getElementById('ordersGrid'); grid.innerHTML='';
+  if(state.orders.length===0){ grid.innerHTML=`<div class="empty" style="grid-column:1/-1"><svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>No orders yet.</div>`; return; }
+  const ordered=[...state.orders].sort((a,b)=>a.ts-b.ts);
+  ordered.forEach(o=>{
+    const card=document.createElement('div');
+    card.className='order'+(o.status==='processing'?' processing':'');
+    const ts=new Date(o.ts),tstr=ts.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+    const patches=o.patches.map(p=>(PATCHES.find(x=>x.id===p)||{}).name).filter(Boolean).join(', ')||'—';
+    const fontMeta=o.font?FONTS[o.font]:null;
+    const variantLabel=fontMeta?.variants.find(v=>v.id===o.fontColor)?.label||o.fontColor||'';
+    const fontLabel=fontMeta?`${fontMeta.label} · ${variantLabel}`:'—';
+    let actions='';
+    if(o.status==='pending')actions=`<button class="primary" data-act="start" data-id="${o.id}">Start printing</button><button class="danger" data-act="mistake" data-id="${o.id}">Mistake</button>`;
+    else if(o.status==='processing')actions=`<button class="primary" data-act="collect" data-id="${o.id}">Mark collected</button><button class="danger" data-act="mistake" data-id="${o.id}">Mistake</button>`;
+    else actions=`<button disabled style="opacity:0.5;cursor:default">${o.status==='collected'?'✓ Collected':'Mistake logged'}</button>`;
+    card.innerHTML=`<div class="order-head"><span class="id">#<strong>${o.id}</strong> · ${tstr}</span><span class="badge ${o.status}">${o.status}</span></div><div class="order-body"><div class="order-title">${o.team}</div><div class="order-sub">${o.fit} · ${o.kit} · ${fontLabel}</div><div class="order-line"><span class="k">Name</span><span class="v">${o.name||'—'}</span></div><div class="order-line"><span class="k">Number</span><span class="v">${o.number!==null?'#'+o.number:'—'}</span></div><div class="order-line"><span class="k">Patches</span><span class="v">${patches}</span></div><div class="order-price"><span class="k">Total</span><span class="a">£${o.price}</span></div>${o.printer?`<div class="order-printer">Printer: <strong>${o.printer}</strong></div>`:''}</div><div class="order-actions">${actions}</div>`;
+    grid.appendChild(card);
+  });
+  grid.querySelectorAll('button[data-act]').forEach(btn=>{
+    btn.onclick=()=>{
+      const id=Number(btn.dataset.id),order=state.orders.find(o=>o.id===id); if(!order)return;
+      if(btn.dataset.act==='start')openPrinterModal(order);
+      else if(btn.dataset.act==='collect')collectOrder(order);
+      else if(btn.dataset.act==='mistake')openMistakeModal(order);
+    };
+  });
+}
+
+function openPrinterModal(order){
+  const grid=`<div class="printer-grid">${PRINTERS.map(p=>`<button class="printer-pick" data-name="${p}">${p}<small>Available</small></button>`).join('')}</div>`;
+  showModal({ title:'Who is printing?', body:`Order #${order.id} · ${order.team}`, extra:grid, actions:[{label:'Cancel',onclick:closeModal}] });
+  document.querySelectorAll('.printer-pick').forEach(b=>{
+    b.onclick=async()=>{ order.printer=b.dataset.name; order.status='processing'; order.startedAt=Date.now(); await saveState(); closeModal(); renderOrders();renderEmpStats();renderSummary();renderDisplay(); showToast(`${order.printer} is processing #${order.id}`); };
+  });
+}
+
+async function collectOrder(order){
+  if(order.startedAt){ const elapsed=Date.now()-order.startedAt; state.completionTimes.push(elapsed); if(state.completionTimes.length>50)state.completionTimes.shift(); }
+  order.status='collected'; order.completedAt=Date.now(); state.revenue+=order.price;
+  await saveState(); renderOrders();renderEmpStats();renderSummary();renderDisplay();
+  showToast(`#${order.id} collected · £${order.price}`);
+}
+
+function openMistakeModal(order){
+  const extra=`<input type="text" id="mistakeNote" placeholder="What went wrong?" style="width:100%;padding:10px;border:1px solid var(--line);border-radius:6px;font-family:'Geist Mono',monospace;font-size:12px;text-transform:uppercase;margin-bottom:10px"/><div style="font-family:'Geist Mono',monospace;font-size:11px;color:var(--muted)">Loss recorded: £${order.price}</div>`;
+  showModal({ title:'Log mistake', body:`Order #${order.id} · ${order.team}`, extra, actions:[{label:'Cancel',onclick:closeModal},{label:'Confirm',primary:true,onclick:async()=>{ const note=(document.getElementById('mistakeNote').value||'Unspecified').toUpperCase(); order.status='mistake'; state.mistakes.unshift({ts:Date.now(),orderId:order.id,team:order.team,jersey:order.fit+' · '+order.kit,note,cost:order.price,printer:order.printer||'—'}); await saveState(); closeModal(); renderOrders();renderLog();renderEmpStats();renderDisplay(); showToast(`Mistake logged · −£${order.price}`); }}] });
+}
+
+/* ============== EMPLOYEE: STOCK ============== */
+let stockUI={ fontTab:'pl', plVariant:'White', cupVariant:'ars', fedVariant:'arg' };
+
+function warnSvg(qty){
+  if(qty===0)return`<span class="warn-icon"><svg width="18" height="18" viewBox="0 0 24 24"><polygon points="12,3 22,21 2,21" fill="#fee2e2" stroke="#dc2626" stroke-width="1.5" stroke-linejoin="round"/><line x1="12" y1="10" x2="12" y2="15" stroke="#dc2626" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="18" r="1" fill="#dc2626"/></svg></span>`;
+  if(qty<20)return`<span class="warn-icon"><svg width="18" height="18" viewBox="0 0 24 24"><polygon points="12,3 22,21 2,21" fill="#fef3c7" stroke="#d97706" stroke-width="1.5" stroke-linejoin="round"/><line x1="12" y1="10" x2="12" y2="15" stroke="#d97706" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="18" r="1" fill="#d97706"/></svg></span>`;
+  return'<span class="warn-icon"></span>';
+}
+
+function stockRow(label,key,qty,fontId,variantId,kind){
+  return`<div class="stock-row">${warnSvg(qty)}<span class="key">${label}</span><span class="qty">${qty}</span><span class="adjust"><button data-kind="${kind}" data-font="${fontId}" data-variant="${variantId}" data-key="${key}" data-delta="-1">−</button><button data-kind="${kind}" data-font="${fontId}" data-variant="${variantId}" data-key="${key}" data-delta="1">+</button><button data-kind="${kind}" data-font="${fontId}" data-variant="${variantId}" data-key="${key}" data-delta="10">++</button></span></div>`;
+}
+
+function variantWorstStatus(fontId,variantId){
+  const bucket=[...Object.values(state.stock.letters[fontId]?.[variantId]||{}),...Object.values(state.stock.numbers[fontId]?.[variantId]||{}),...Object.values(state.stock.templates[fontId]?.[variantId]||{})];
+  if(bucket.some(v=>v===0))return'out';
+  if(bucket.some(v=>v<20))return'low';
+  return'ok';
+}
+function variantStatusColor(s){ return s==='out'?'var(--danger)':s==='low'?'var(--warn)':'var(--ok)'; }
+
+function renderVariantTabs(fontId,containerId,currentVariantKey){
+  const container=document.getElementById(containerId); container.innerHTML='';
+  FONTS[fontId].variants.forEach(v=>{
+    const status=variantWorstStatus(fontId,v.id);
+    const lightSw=['#ffffff','#FFE500','#FFC72C','#FFD700'].includes(v.swatch);
+    const b=document.createElement('button');
+    b.className='variant-tab'+(stockUI[currentVariantKey]===v.id?' active':'');
+    b.innerHTML=`<span class="sw" style="background:${v.swatch}${lightSw?';border-color:#ccc':''}"></span>${v.label}<span class="warn-dot" style="background:${variantStatusColor(status)}"></span>`;
+    b.onclick=()=>{ stockUI[currentVariantKey]=v.id; renderStock(); };
+    container.appendChild(b);
+  });
+}
+
+function renderFontStockGrid(fontId,gridId,variant){
+  const grid=document.getElementById(gridId);
+  const letters=state.stock.letters[fontId]?.[variant]||{},numbers=state.stock.numbers[fontId]?.[variant]||{},templates=state.stock.templates[fontId]?.[variant]||{};
+  const lowCount=o=>Object.values(o).filter(v=>v<20).length;
+  let templatesHtml='';
+  if(Object.keys(templates).length>0){
+    templatesHtml=Object.keys(templates).map(key=>{
+      const tpl=PLAYER_TEMPLATES.find(t=>(t.team+'-'+t.name)===key);
+      const team=tpl?(TEAMS.find(x=>x.id===tpl.team)||{}).name:'';
+      return stockRow(`${tpl?tpl.name:key} <span style="color:var(--muted);font-weight:400">· ${team}</span>`,key,templates[key],fontId,variant,'templates');
+    }).join('');
+  } else {
+    templatesHtml='<div class="stock-row" style="grid-template-columns:1fr;color:var(--muted);font-family:Geist;padding:14px 16px">No templates for this variant</div>';
+  }
+  grid.innerHTML=`
+    <div class="stock-block"><div class="stock-block-head"><h3>Letters</h3><span class="count">${lowCount(letters)} low</span></div><div class="stock-list">${LETTERS.map(l=>stockRow(l,l,letters[l]??0,fontId,variant,'letters')).join('')}</div></div>
+    <div class="stock-block"><div class="stock-block-head"><h3>Numbers</h3><span class="count">${lowCount(numbers)} low</span></div><div class="stock-list">${NUMBERS.map(n=>stockRow(n,n,numbers[n]??0,fontId,variant,'numbers')).join('')}</div></div>
+    <div class="stock-block"><div class="stock-block-head"><h3>Player Templates</h3><span class="count">${lowCount(templates)} low</span></div><div class="stock-list">${templatesHtml}</div></div>`;
+}
+
+function renderPatchesStock(){
+  const list=document.getElementById('stockPatches');
+  list.innerHTML=PATCHES.map(p=>{ const qty=state.stock.patches[p.id]??0; return`<div class="stock-row">${warnSvg(qty)}<span class="key">${p.name}</span><span class="qty">${qty}</span><span class="adjust"><button data-patch="${p.id}" data-delta="-1">−</button><button data-patch="${p.id}" data-delta="1">+</button><button data-patch="${p.id}" data-delta="10">++</button></span></div>`; }).join('');
+  const low=Object.values(state.stock.patches).filter(v=>v<20).length;
+  document.getElementById('patchesCount').textContent=`${low} low`;
+  list.querySelectorAll('button[data-patch]').forEach(btn=>{
+    btn.onclick=()=>{ const id=btn.dataset.patch; state.stock.patches[id]=Math.max(0,(state.stock.patches[id]||0)+Number(btn.dataset.delta)); saveState(); renderPatchesStock();renderPatches();renderAvailability(); };
+  });
+}
+
+function renderStock(){
+  renderVariantTabs('pl','plVariantTabs','plVariant');
+  renderVariantTabs('cup','cupVariantTabs','cupVariant');
+  renderVariantTabs('fed','fedVariantTabs','fedVariant');
+  renderFontStockGrid('pl','plStockGrid',stockUI.plVariant);
+  renderFontStockGrid('cup','cupStockGrid',stockUI.cupVariant);
+  renderFontStockGrid('fed','fedStockGrid',stockUI.fedVariant);
+  renderPatchesStock();
+  document.querySelectorAll('.stock-row .adjust button[data-kind]').forEach(btn=>{
+    btn.onclick=()=>{ const{kind,font,variant,key,delta}=btn.dataset; const current=getStock(kind,font,variant,key); setStock(kind,font,variant,key,current+Number(delta)); saveState(); renderStock();renderTemplates();renderAvailability();renderSummary(); };
+  });
+}
+
+function renderLog(){
+  const tbody=document.getElementById('logBody');
+  if(!state.mistakes.length){ tbody.innerHTML=`<tr><td colspan="6" style="text-align:center;color:var(--muted);padding:32px;font-family:Geist">No mistakes logged.</td></tr>`; return; }
+  tbody.innerHTML=state.mistakes.map(m=>{ const d=new Date(m.ts); return`<tr><td>${d.toLocaleDateString()} ${d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</td><td>#${m.orderId}</td><td>${m.printer}</td><td>${m.note}</td><td>${m.team} · ${m.jersey}</td><td style="text-align:right" class="cost">−£${m.cost}</td></tr>`; }).join('');
+}
+
+function renderEmpStats(){
+  document.getElementById('statPending').textContent=state.orders.filter(o=>o.status==='pending').length;
+  document.getElementById('statProcessing').textContent=state.orders.filter(o=>o.status==='processing').length;
+  document.getElementById('statCollected').textContent=state.orders.filter(o=>o.status==='collected').length;
+  document.getElementById('statRevenue').textContent='£'+state.revenue;
+  document.getElementById('statLosses').textContent='£'+state.mistakes.reduce((a,b)=>a+b.cost,0);
+}
+
+/* ============== DISPLAY SCREEN ============== */
+function newsString(){
+  const parts=[];
+  PRESET_NEWS.forEach(p=>{ if(state.news.activePresets.includes(p.id))parts.push(p.text); });
+  if(state.news.customActive&&state.news.customText.trim())parts.push(state.news.customText.trim());
+  if(parts.length===0)return'Welcome to Jersey Print Studio.';
+  return parts.join('     •     ');
+}
+
+function orderWaitMs(order){
+  const active=state.orders.filter(o=>o.status==='pending'||o.status==='processing').sort((a,b)=>a.ts-b.ts);
+  const idx=active.findIndex(o=>o.id===order.id);
+  const position=idx<0?active.length:idx+1;
+  return position*avgCompletionMs();
+}
+
+function renderDisplay(){
+  document.getElementById('dispClock').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'});
+  const ready=state.orders.filter(o=>o.status==='collected').sort((a,b)=>(b.completedAt||b.ts)-(a.completedAt||a.ts)).slice(0,4);
+  document.getElementById('dispReadyCount').textContent=ready.length;
+  const readyList=document.getElementById('dispReadyList');
+  readyList.innerHTML=ready.length===0?`<div class="disp-empty">No orders ready yet — check the queue.</div>`:ready.map(o=>`<div class="disp-ready-card"><div class="ordno"><small>#</small>${o.id}</div><div class="meta"><div class="team">${o.team}</div><div class="tag"><span class="blip"></span>Ready to collect</div></div></div>`).join('');
+  const queue=state.orders.filter(o=>o.status==='pending'||o.status==='processing').sort((a,b)=>a.ts-b.ts);
+  document.getElementById('dispQueueCount').textContent=queue.length;
+  const queueList=document.getElementById('dispQueueList');
+  queueList.innerHTML=queue.length===0?`<div class="disp-empty">No orders in the queue right now.</div>`:queue.map(o=>`<div class="disp-queue-row ${o.status==='processing'?'printing':''}"><div class="left"><div class="ordno"><small>#</small>${o.id}</div><span class="status ${o.status}">${o.status==='processing'?'Printing now':'In queue'}</span></div><div class="wait"><div class="num">${formatMs(orderWaitMs(o))}</div><div class="lbl">${o.status==='processing'?'Almost ready':'Est. wait'}</div></div></div>`).join('');
+  const ticker=document.getElementById('dispTickerText'),str=newsString();
+  if(ticker.textContent!==str)ticker.textContent=str;
+}
+
+function renderNewsControls(){
+  const list=document.getElementById('presetList');
+  list.innerHTML=PRESET_NEWS.map(p=>{ const on=state.news.activePresets.includes(p.id); return`<div class="preset-row"><span class="txt">${p.text}</span><label class="switch"><input type="checkbox" data-preset="${p.id}" ${on?'checked':''}><span class="slider"></span></label></div>`; }).join('');
+  list.querySelectorAll('input[data-preset]').forEach(inp=>{
+    inp.onchange=()=>{ const id=inp.dataset.preset; if(inp.checked){if(!state.news.activePresets.includes(id))state.news.activePresets.push(id);}else state.news.activePresets=state.news.activePresets.filter(x=>x!==id); saveState();updateTickerPreview();renderDisplay(); };
+  });
+  document.getElementById('customMsgInput').value=state.news.customText||'';
+  document.getElementById('customMsgActive').checked=!!state.news.customActive;
+  updateTickerPreview();
+}
+
+function updateTickerPreview(){ const el=document.getElementById('tickerPreview'); if(el)el.textContent=newsString(); }
+
+/* ============== MODAL / TOAST ============== */
+function showModal({title,body,extra='',actions=[]}){
+  document.getElementById('modalTitle').textContent=title;
+  document.getElementById('modalBody').textContent=body;
+  document.getElementById('modalExtra').innerHTML=extra;
+  const wrap=document.getElementById('modalActions'); wrap.innerHTML='';
+  actions.forEach(a=>{ const b=document.createElement('button'); b.textContent=a.label; if(a.primary)b.classList.add('primary'); b.onclick=a.onclick; wrap.appendChild(b); });
+  document.getElementById('modalBg').classList.add('show');
+}
+function closeModal(){ document.getElementById('modalBg').classList.remove('show'); }
+
+let toastTimer;
+function showToast(msg){ document.getElementById('toastText').textContent=msg; const t=document.getElementById('toast'); t.classList.add('show'); clearTimeout(toastTimer); toastTimer=setTimeout(()=>t.classList.remove('show'),2400); }
+
+/* ============== WIRING ============== */
+document.querySelectorAll('.seg button').forEach(b=>{
+  b.onclick=()=>{
+    document.querySelectorAll('.seg button').forEach(x=>x.classList.remove('active')); b.classList.add('active');
+    const mode=b.dataset.mode;
+    document.getElementById('stage-customer').classList.toggle('active',mode==='customer');
+    document.getElementById('stage-employee').classList.toggle('active',mode==='employee');
+    document.getElementById('stage-display').classList.toggle('active',mode==='display');
+    if(mode==='employee'){renderOrders();renderStock();renderLog();renderEmpStats();renderNewsControls();}
+    if(mode==='display')renderDisplay();
+  };
+});
+
+document.querySelectorAll('.emp-tab').forEach(tab=>{
+  tab.onclick=()=>{ document.querySelectorAll('.emp-tab').forEach(t=>t.classList.remove('active')); tab.classList.add('active'); document.querySelectorAll('.emp-section').forEach(s=>s.classList.remove('active')); document.getElementById('sec-'+tab.dataset.tab).classList.add('active'); };
+});
+
+document.querySelectorAll('.stock-tab').forEach(tab=>{
+  tab.onclick=()=>{ document.querySelectorAll('.stock-tab').forEach(t=>t.classList.remove('active')); tab.classList.add('active'); stockUI.fontTab=tab.dataset.stockfont; document.querySelectorAll('.stock-section').forEach(s=>s.classList.remove('active')); document.getElementById('stockSec-'+stockUI.fontTab).classList.add('active'); };
+});
+
+document.getElementById('saveCustomMsg').onclick=()=>{ state.news.customText=document.getElementById('customMsgInput').value; state.news.customActive=document.getElementById('customMsgActive').checked; saveState();updateTickerPreview();renderDisplay();showToast('Display message updated'); };
+document.getElementById('customMsgActive').onchange=()=>{ state.news.customActive=document.getElementById('customMsgActive').checked; saveState();updateTickerPreview();renderDisplay(); };
+document.getElementById('openDisplayBtn').onclick=()=>{ document.querySelector('.seg button[data-mode="display"]').click(); };
+
+document.querySelectorAll('.preview-tabs button').forEach(b=>{ b.onclick=()=>{ document.querySelectorAll('.preview-tabs button').forEach(x=>x.classList.remove('active')); b.classList.add('active'); cfg.view=b.dataset.view; renderJersey(); }; });
+document.querySelectorAll('#fitChips .chip').forEach(p=>{ p.onclick=()=>{ document.querySelectorAll('#fitChips .chip').forEach(x=>x.classList.remove('active')); p.classList.add('active'); cfg.fit=p.dataset.fit; renderJersey();renderSummary(); }; });
+document.querySelectorAll('#kitChips .chip').forEach(p=>{ p.onclick=()=>{ document.querySelectorAll('#kitChips .chip').forEach(x=>x.classList.remove('active')); p.classList.add('active'); cfg.kit=p.dataset.kit; if(cfg.font)cfg.fontColor=autoFontVariant()||cfg.fontColor; renderFonts();renderTemplates();renderJersey();renderSummary();renderAvailability(); }; });
+
+document.getElementById('nameInput').addEventListener('input',e=>{ cfg.name=e.target.value.replace(/[^a-zA-Z ]/g,'').toUpperCase(); e.target.value=cfg.name; if(cfg.name){cfg.template='';document.getElementById('templateSelect').value='';} renderJersey();renderSummary();renderAvailability(); });
+document.getElementById('numberInput').addEventListener('input',e=>{ let v=e.target.value.replace(/[^0-9]/g,'').slice(0,2); e.target.value=v; cfg.number=v; if(cfg.number){cfg.template='';document.getElementById('templateSelect').value='';} renderJersey();renderSummary();renderAvailability(); });
+document.getElementById('templateSelect').addEventListener('change',e=>{ cfg.template=e.target.value; if(cfg.template){cfg.name='';cfg.number='';document.getElementById('nameInput').value='';document.getElementById('numberInput').value='';} renderJersey();renderSummary();renderAvailability(); });
+
+document.getElementById('placeBtn').onclick=placeOrder;
+document.getElementById('modalBg').onclick=e=>{ if(e.target.id==='modalBg')closeModal(); };
+
+function updateClock(){ document.getElementById('navClock').textContent=new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'}); }
+setInterval(updateClock,30000); updateClock();
+setInterval(()=>{ if(document.getElementById('stage-display').classList.contains('active'))renderDisplay(); },20000);
+
+/* ============== INIT ============== */
+(async()=>{
+  await loadState();
+  renderTeams();renderFonts();renderPatches();renderTemplates();
+  renderJersey();renderSummary();renderAvailability();
+  renderOrders();renderStock();renderLog();renderEmpStats();
+  renderNewsControls();renderDisplay();
+
+  // Register service worker for offline / home-screen support
+  if('serviceWorker' in navigator){
+    navigator.serviceWorker.register('./sw.js').catch(()=>{});
+  }
+})();
+</script>
+</body>
+</html>
