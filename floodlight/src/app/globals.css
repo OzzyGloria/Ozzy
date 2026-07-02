@@ -1,0 +1,190 @@
+@import "tailwindcss";
+
+/* ── FLOODLIGHT design tokens ─────────────────────────────────────────
+   Cold night, warm stadium light. One accent only (amber).            */
+@theme {
+  /* palette */
+  --color-night: #080b0c; /* near-black cold shadow — page ground     */
+  --color-panel: #0e1416; /* raised charcoal-green panels             */
+  --color-amber: #e8b04b; /* warm floodlight amber — the only accent  */
+  --color-bone: #f4f1e9; /* warm off-white text                       */
+  --color-fog: #97a6a8; /* muted cool grey — secondary text           */
+  --color-line: #1d2629; /* hairline borders                          */
+
+  /* motion */
+  --animate-rec: rec-blink 1.3s steps(2, jump-none) infinite;
+  --animate-glow: glow-breathe 7s ease-in-out infinite;
+
+  @keyframes rec-blink {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.25;
+    }
+  }
+  @keyframes glow-breathe {
+    0%,
+    100% {
+      opacity: 0.85;
+    }
+    50% {
+      opacity: 1;
+    }
+  }
+}
+
+/* Font tokens reference next/font variables set on <html>, so they must
+   be declared `inline` — Tailwind then bakes the var() chain into each
+   utility, where it resolves against the inherited --font-* values.
+   (Declared in a plain @theme, they'd be substituted on :root before
+   the fonts exist and the whole chain would collapse to the fallback.) */
+@theme inline {
+  /* type — display / grotesque / video-chrome mono */
+  --font-display: var(--font-anton), "Arial Narrow", "Impact", sans-serif;
+  --font-sans: var(--font-archivo), system-ui, "Helvetica Neue", sans-serif;
+  --font-mono: var(--font-jetbrains), ui-monospace, "SFMono-Regular", Menlo,
+    monospace;
+}
+
+html {
+  scroll-behavior: smooth;
+  /* anchor targets clear the fixed record bar + nav */
+  scroll-padding-top: 7.5rem;
+}
+
+body {
+  background-color: var(--color-night);
+  color: var(--color-bone);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+::selection {
+  background: var(--color-amber);
+  color: var(--color-night);
+}
+
+/* Visible keyboard focus everywhere, in the accent colour. */
+:focus-visible {
+  outline: 2px solid var(--color-amber);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+/* ── Film grain overlay ───────────────────────────────────────────────
+   SVG turbulence noise, blended over the whole page. Kept faint so it
+   reads as texture, not dirt. The slow jitter only runs for users who
+   haven't asked for reduced motion.                                    */
+.film-grain {
+  position: fixed;
+  inset: -100px;
+  z-index: 80;
+  pointer-events: none;
+  opacity: 0.055;
+  mix-blend-mode: overlay;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 300px 300px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .film-grain {
+    animation: grain-jitter 0.9s steps(4) infinite;
+  }
+}
+
+@keyframes grain-jitter {
+  0% {
+    transform: translate(0, 0);
+  }
+  25% {
+    transform: translate(-18px, 12px);
+  }
+  50% {
+    transform: translate(12px, -20px);
+  }
+  75% {
+    transform: translate(-10px, -14px);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+/* ── Floodlight glow — warm amber wash from above the frame ─────────── */
+.floodlight-glow {
+  background:
+    radial-gradient(
+      ellipse 85% 60% at 50% -12%,
+      rgba(232, 176, 75, 0.2),
+      rgba(232, 176, 75, 0.05) 45%,
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 45% 32% at 50% -6%,
+      rgba(244, 241, 233, 0.1),
+      transparent 65%
+    );
+}
+
+/* ── Viewfinder corner brackets ───────────────────────────────────────
+   Apply to a positioned container; the four corners come from two
+   pseudo-elements carrying two borders each.                           */
+.viewfinder::before,
+.viewfinder::after {
+  content: "";
+  position: absolute;
+  width: 2rem;
+  height: 2rem;
+  border-color: color-mix(in srgb, var(--color-amber) 75%, transparent);
+  pointer-events: none;
+}
+.viewfinder::before {
+  top: 0;
+  left: 0;
+  border-top: 2px solid;
+  border-left: 2px solid;
+}
+.viewfinder::after {
+  bottom: 0;
+  right: 0;
+  border-bottom: 2px solid;
+  border-right: 2px solid;
+}
+.viewfinder-tr,
+.viewfinder-bl {
+  position: absolute;
+  width: 2rem;
+  height: 2rem;
+  border-color: color-mix(in srgb, var(--color-amber) 75%, transparent);
+  pointer-events: none;
+}
+.viewfinder-tr {
+  top: 0;
+  right: 0;
+  border-top: 2px solid;
+  border-right: 2px solid;
+}
+.viewfinder-bl {
+  bottom: 0;
+  left: 0;
+  border-bottom: 2px solid;
+  border-left: 2px solid;
+}
+
+/* ── Global reduced-motion kill-switch ────────────────────────────────
+   Freezes the REC blink, glow breathe, grain jitter and any scroll or
+   hover transitions. The JS timecode checks the same media query.      */
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
